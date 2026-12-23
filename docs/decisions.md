@@ -165,6 +165,86 @@ Róża Edge. **External** projects are maintained by third parties. The
 classification tells agents when they need an explicit user request to modify a
 subject.
 
+## 0008 - Adopt the seven-stage refactoring pipeline - 23/12/2026
+
+- **Extended by:** [0009][14]
+- **Extended by:** [0011][15]
+- **Extended by:** [0012][16]
+- **Extended by:** [0013][17]
+
+Róża Edge adopts the seven stages proposed in the qualifying exam. `Pipeline`
+runs loading, parsing, decomposition, measurement, clustering, refactoring and
+writing in that order. It passes the output of each stage to the next. Each
+stage has its own interface so callers can replace its implementation
+independently.
+
+## 0009 - Separate the public framework API from internal code - 23/12/2026
+
+- **Extends:** [0008][18]
+- **Extended by:** [0010][19]
+
+The public framework API lives in `br.dev.lucas.roza`. This package contains
+only `Pipeline`, the stage interfaces, their direct implementations and the
+input and output types of each stage.
+
+All other engine classes belong to `br.dev.lucas.roza.internal` or its
+subpackages, organized by responsibility. This keeps implementation details out
+of the public contract.
+
+## 0010 - Define Java type conventions for the public API - 23/12/2026
+
+- **Extends:** [0009][14]
+
+Each stage defines its contract through a Java interface. Direct implementations
+are final classes that receive their configuration through constructors. Records
+represent stage inputs and outputs.
+
+## 0011 - Support six refactoring strategies - 23/12/2026
+
+- **Extends:** [0008][18]
+
+Róża Edge aims to support six refactoring strategies by combining three
+techniques with two scopes. Global refactoring can move tests or share code
+across classes within the same module. Local refactoring preserves the original
+class structure.
+
+| Technique           | Global scope                                     | Local scope                                   |
+| ------------------- | ------------------------------------------------ | --------------------------------------------- |
+| Implicit setup      | Regroup tests across classes to share setup code | Keep one shared setup in each original class  |
+| Delegated setup     | Extract helpers for reuse across classes         | Define helpers inside the original test class |
+| Parameterized tests | Combine cases from different classes             | Combine cases from the same class             |
+
+## 0012 - Use clusters as the units of refactoring - 23/12/2026
+
+- **Extends:** [0008][18]
+
+Every test in a cluster must participate in the same extraction. Tests in
+different clusters cannot share an extraction. For example, if only two of the
+three tests in a cluster share a setup statement, the refactoring cannot extract
+that statement for just those two tests.
+
+## 0013 - Evaluate behavior preservation in experiments - 23/12/2026
+
+- **Extends:** [0008][18]
+- **Extended by:** [0014][20]
+
+The engine refactors the project and saves the result. Each transformation must
+preserve test behavior. Experiments invoke the pipeline and evaluate whether the
+transformation met that requirement.
+
+Experiments can compare compilation results, test outcomes or the mutants that
+the tests detect before and after refactoring. Keeping these checks in the
+experiments lets researchers evaluate verification techniques independently of
+the refactoring strategy.
+
+## 0014 - Share infrastructure across experiments - 23/12/2026
+
+- **Extends:** [0013][17]
+
+Experiments share code for preparing projects, running builds and collecting
+results. Experiments run on temporary copies of the project so the original
+subject stays unchanged.
+
 [1]: #0005---define-the-repository-structure---19112026
 [2]: ../spikes/
 [3]: #0007---catalog-subjects-by-project-type---23122026
@@ -178,3 +258,10 @@ subject.
 [11]: ../.markdownlint-cli2.jsonc
 [12]: #0003---keep-subjects-as-independent-git-submodules---19112026
 [13]: ../subjects/README.md
+[14]: #0009---separate-the-public-framework-api-from-internal-code---23122026
+[15]: #0011---support-six-refactoring-strategies---23122026
+[16]: #0012---use-clusters-as-the-units-of-refactoring---23122026
+[17]: #0013---evaluate-behavior-preservation-in-experiments---23122026
+[18]: #0008---adopt-the-seven-stage-refactoring-pipeline---23122026
+[19]: #0010---define-java-type-conventions-for-the-public-api---23122026
+[20]: #0014---share-infrastructure-across-experiments---23122026
