@@ -1,15 +1,14 @@
 # Group university tests
 
-[Marie Curie](https://oumnh.ox.ac.uk/learn-marie-curie) (1867–1934) was a
-Polish-born physicist and chemist who worked in France and studied
-radioactivity. She was the first woman to receive a Nobel Prize and the first
-person to receive two.
+[Marie Curie][1] (1867–1934) was a Polish-born physicist and chemist who worked
+in France and studied radioactivity. She was the first woman to receive a Nobel
+Prize and the first person to receive two.
 
 Her main contributions include **investigating radioactivity** through
-experiments, building on Henri Becquerel's discovery, and **discovering polonium
-and radium** with Pierre Curie. During World War I, she also **developed mobile
-X-ray units** with her daughter Irène and trained volunteers to use them to help
-wounded soldiers.
+experiments, building on Henri Becquerel's discovery, and
+**discovering polonium and radium** with Pierre Curie. During World War I, she
+also **developed mobile X-ray units** with her daughter Irène and trained
+volunteers to use them to help wounded soldiers.
 
 ## Context
 
@@ -23,7 +22,7 @@ projects remains outside this investigation.
 
 ## Subject
 
-The subject is the [university system](../../subjects/university-system).
+The subject is the [university system][2].
 
 `CancelStudentEnrollmentTest` and `EnrollStudentTwiceTest` each contain one
 JUnit test. The tests duplicate the same six setup statements: they create UFSC,
@@ -91,3 +90,6 @@ technology choice remains open. OpenRewrite's source-string approach does not
 yet show whether `JavaTemplate` would simplify this transformation. Evaluating
 that API can continue within this spike; discovering and refactoring duplication
 without knowledge of the application requires a separate investigation.
+
+[1]: https://oumnh.ox.ac.uk/learn-marie-curie
+[2]: ../../subjects/university-system

@@ -1,26 +1,28 @@
 # Róża Edge
 
-Róża Edge is the new implementation of the test code refactoring framework
-developed for Lucas's doctorate.
+Róża Edge is a new implementation of [Róża][1], a framework for automatically
+refactoring test code.
 
 ## Commands
 
 ### Tests
 
 ```sh
-./gradlew test # Runs tests in all modules.
+./gradlew test # Runs all project tests.
 ./gradlew :spikes:test # Runs the spike tests.
 ```
 
 ### Checks
 
 ```sh
-./gradlew check # Runs all module checks and Markdown linting.
-./gradlew :spikes:check # Runs tests and checks Java formatting in spikes.
+./gradlew check # Runs all project checks.
+./gradlew :spikes:check # Runs the spike checks.
 ```
 
 ### Markdown linting
 
 ```sh
-./gradlew markdownLint # Checks Markdown formatting only.
+./gradlew markdownLint # Runs Markdown linting.
 ```
+
+[1]: https://github.com/lucasPereira/roza
