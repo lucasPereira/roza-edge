@@ -49,6 +49,7 @@ lays it out.
 
 - **Extends:** [0002][7]
 - **Extended by:** [0007][3]
+- **Extended by:** [0016][8]
 
 The future engine, backend, frontend, and experiments will each have their own
 folder at the repository root, alongside [spikes][2] and [subjects][4]. The
@@ -56,7 +57,7 @@ engine and backend will be Gradle subprojects: the engine provides the
 refactoring code, and the backend exposes it to the frontend. The frontend's
 technology and build configuration remain undecided. Spikes share one Gradle
 subproject, and experiment runners will share another. These folders are added
-when their work begins. The root [docs][8] folder holds project-wide
+when their work begins. The root [docs][9] folder holds project-wide
 documentation, including this decision log.
 
 The following hypothetical tree illustrate the layout:
@@ -103,7 +104,7 @@ documentation filenames and result directory names, such as `001-scientist.md`
 and `001-philosopher/`. Java packages use only the codename, because a package
 segment cannot begin with a number.
 
-The [spike catalog][9] records each spike's **identifier**, **codename**, and
+The [spike catalog][10] records each spike's **identifier**, **codename**, and
 **title**. The title links to its document under
 `spikes/reports/<identifier>-<codename>.md`. The document evolves with the
 investigation, with Git preserving previous versions. This keeps the module root
@@ -139,7 +140,7 @@ supported by the evidence. All four sections are required in every document; use
 
 ## 0006 - Include Markdown linting in Gradle checks - 20/11/2026
 
-Markdown documentation is checked with [markdownlint-cli2][10] through the root
+Markdown documentation is checked with [markdownlint-cli2][11] through the root
 `markdownLint` task. The root `check` task runs it alongside every module's
 existing checks, so documentation violations fail the same command used to
 verify the project. Linting reports issues without modifying files.
@@ -148,17 +149,17 @@ Markdown linting includes Róża Edge's documentation and the hypothetical syste
 we create for spikes and experiments, including [University system][5] and
 future systems of this kind. Only third-party subjects outside our control are
 added to the lint exclusions. Each future third-party subject requires an
-explicit path entry in the `ignores` array of the [lint configuration][11] when
+explicit path entry in the `ignores` array of the [lint configuration][12] when
 introduced. Git-ignored files remain excluded throughout. The prose line limit
 is 80 characters; headings, tables, and code blocks retain their existing layout
 conventions.
 
 ## 0007 - Catalog subjects by project type - 23/12/2026
 
-- **Extends:** [0003][12]
+- **Extends:** [0003][13]
 - **Extends:** [0005][1]
 
-The [subject catalog][13] links each project name to the project's `README.md`
+The [subject catalog][14] links each project name to the project's `README.md`
 if it exists, or to the project directory otherwise. Each entry includes a short
 description and a project type. **Internal** projects are maintained as part of
 Róża Edge. **External** projects are maintained by third parties. The
@@ -167,10 +168,11 @@ subject.
 
 ## 0008 - Adopt the seven-stage refactoring pipeline - 23/12/2026
 
-- **Extended by:** [0009][14]
-- **Extended by:** [0011][15]
-- **Extended by:** [0012][16]
-- **Extended by:** [0013][17]
+- **Extended by:** [0009][15]
+- **Extended by:** [0011][16]
+- **Extended by:** [0012][17]
+- **Extended by:** [0013][18]
+- **Extended by:** [0017][19]
 
 Róża Edge adopts the seven stages proposed in the qualifying exam. `Pipeline`
 runs loading, parsing, decomposition, measurement, clustering, refactoring and
@@ -180,8 +182,9 @@ independently.
 
 ## 0009 - Separate the public framework API from internal code - 23/12/2026
 
-- **Extends:** [0008][18]
-- **Extended by:** [0010][19]
+- **Extends:** [0008][20]
+- **Extended by:** [0010][21]
+- **Amended by:** [0015][22]
 
 The public framework API lives in `br.dev.lucas.roza`. This package contains
 only `Pipeline`, the stage interfaces, their direct implementations and the
@@ -193,7 +196,8 @@ of the public contract.
 
 ## 0010 - Define Java type conventions for the public API - 23/12/2026
 
-- **Extends:** [0009][14]
+- **Extends:** [0009][15]
+- **Extended by:** [0015][22]
 
 Each stage defines its contract through a Java interface. Direct implementations
 are final classes that receive their configuration through constructors. Records
@@ -201,7 +205,7 @@ represent stage inputs and outputs.
 
 ## 0011 - Support six refactoring strategies - 23/12/2026
 
-- **Extends:** [0008][18]
+- **Extends:** [0008][20]
 
 Róża Edge aims to support six refactoring strategies by combining three
 techniques with two scopes. Global refactoring can move tests or share code
@@ -216,7 +220,7 @@ class structure.
 
 ## 0012 - Use clusters as the units of refactoring - 23/12/2026
 
-- **Extends:** [0008][18]
+- **Extends:** [0008][20]
 
 Every test in a cluster must participate in the same extraction. Tests in
 different clusters cannot share an extraction. For example, if only two of the
@@ -225,8 +229,8 @@ that statement for just those two tests.
 
 ## 0013 - Evaluate behavior preservation in experiments - 23/12/2026
 
-- **Extends:** [0008][18]
-- **Extended by:** [0014][20]
+- **Extends:** [0008][20]
+- **Extended by:** [0014][23]
 
 The engine refactors the project and saves the result. Each transformation must
 preserve test behavior. Experiments invoke the pipeline and evaluate whether the
@@ -239,11 +243,52 @@ the refactoring strategy.
 
 ## 0014 - Share infrastructure across experiments - 23/12/2026
 
-- **Extends:** [0013][17]
+- **Extends:** [0013][18]
 
 Experiments share code for preparing projects, running builds and collecting
 results. Experiments run on temporary copies of the project so the original
 subject stays unchanged.
+
+## 0015 - Provide a watcher for each pipeline stage implementation - 23/12/2026
+
+- **Amends:** [0009][15]
+- **Extends:** [0010][21]
+
+Each concrete stage implementation exposes one public watcher interface in
+`br.dev.lucas.roza`. Its typed callbacks report the operations that the
+implementation supports and the metadata specific to each operation.
+
+The implementation accepts its watcher through a constructor and supplies a
+default watcher that does nothing when the caller omits it. This lets callers
+observe progress without changing the stage interface. The caller manages the
+overall stage status.
+
+## 0016 - Keep the engine independent of the application - 23/12/2026
+
+- **Extends:** [0005][1]
+
+The engine is a standalone Java library. The backend handles HTTP requests,
+manages application workspaces and persists stage results. Dependencies on
+application frameworks belong in the backend. Experiments and other callers can
+run the engine directly without starting the application or creating an
+application workspace.
+
+## 0017 - Support resuming refactorings from completed pipeline stages - 23/12/2026
+
+- **Extends:** [0008][20]
+
+The backend tracks the execution status of each stage and saves its result in a
+separate, versioned format. It marks a stage as complete only after saving the
+result successfully. When a user reopens a refactoring, the backend restores the
+information needed to continue with the next stage without rerunning completed
+stages.
+
+## 0018 - Preserve the original project throughout the refactoring process - 23/12/2026
+
+Each refactoring has its own application workspace containing a copy of the
+original project. The backend always uses the engine’s copy mode to write the
+refactored project to a separate directory. Keeping the input unchanged lets
+users inspect it, compare it with the result and repeat the refactoring.
 
 [1]: #0005---define-the-repository-structure---19112026
 [2]: ../spikes/
@@ -252,16 +297,19 @@ subject stays unchanged.
 [5]: ../subjects/university-system/
 [6]: ../AGENTS.md#code-readability
 [7]: #0002---organize-the-repository-into-modules-as-needed---19112026
-[8]: ../docs/
-[9]: ../spikes/README.md
-[10]: https://github.com/DavidAnson/markdownlint-cli2
-[11]: ../.markdownlint-cli2.jsonc
-[12]: #0003---keep-subjects-as-independent-git-submodules---19112026
-[13]: ../subjects/README.md
-[14]: #0009---separate-the-public-framework-api-from-internal-code---23122026
-[15]: #0011---support-six-refactoring-strategies---23122026
-[16]: #0012---use-clusters-as-the-units-of-refactoring---23122026
-[17]: #0013---evaluate-behavior-preservation-in-experiments---23122026
-[18]: #0008---adopt-the-seven-stage-refactoring-pipeline---23122026
-[19]: #0010---define-java-type-conventions-for-the-public-api---23122026
-[20]: #0014---share-infrastructure-across-experiments---23122026
+[8]: #0016---keep-the-engine-independent-of-the-application---23122026
+[9]: ../docs/
+[10]: ../spikes/README.md
+[11]: https://github.com/DavidAnson/markdownlint-cli2
+[12]: ../.markdownlint-cli2.jsonc
+[13]: #0003---keep-subjects-as-independent-git-submodules---19112026
+[14]: ../subjects/README.md
+[15]: #0009---separate-the-public-framework-api-from-internal-code---23122026
+[16]: #0011---support-six-refactoring-strategies---23122026
+[17]: #0012---use-clusters-as-the-units-of-refactoring---23122026
+[18]: #0013---evaluate-behavior-preservation-in-experiments---23122026
+[19]: #0017---support-resuming-refactorings-from-completed-pipeline-stages---23122026
+[20]: #0008---adopt-the-seven-stage-refactoring-pipeline---23122026
+[21]: #0010---define-java-type-conventions-for-the-public-api---23122026
+[22]: #0015---provide-a-watcher-for-each-pipeline-stage-implementation---23122026
+[23]: #0014---share-infrastructure-across-experiments---23122026
