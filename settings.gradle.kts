@@ -1,3 +1,3 @@
 rootProject.name = "roza-edge"
 
-include("engine", "spikes")
+include("engine", "backend", "spikes")
