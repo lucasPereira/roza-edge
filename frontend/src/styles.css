@@ -1,0 +1,36 @@
+@import "tailwindcss";
+@import "@fontsource-variable/geist";
+@import "@fontsource-variable/geist-mono";
+
+@theme {
+  --font-sans: "Geist Variable", system-ui, sans-serif;
+  --font-mono: "Geist Mono Variable", monospace;
+  --color-background: #faf9fd;
+  --color-foreground: #272238;
+  --color-primary: #7552b9;
+  --color-accent: #f0ebfc;
+  --color-input: #d5cee2;
+  --color-muted: #f4f1f9;
+  --color-muted-foreground: #6b637c;
+  --color-border: #e4dfed;
+  --color-ring: #906dd0;
+  --color-destructive: #b12d36;
+}
+
+@layer base {
+  :root {
+    color-scheme: light;
+    background: var(--color-background);
+    color: var(--color-foreground);
+    -webkit-font-smoothing: antialiased;
+  }
+  * { border-color: var(--color-border); }
+  button:not(:disabled), summary { cursor: pointer; }
+  :focus-visible { outline: 2px solid var(--color-ring); outline-offset: 2px; }
+  h1 { font-size: 1.75rem; font-weight: 600; letter-spacing: -.045em; }
+}
+
+@keyframes scanning {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(300%); }
+}

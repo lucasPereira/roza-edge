@@ -1,4 +1,5 @@
 import com.diffplug.gradle.spotless.SpotlessExtension
+import com.github.gradle.node.npm.task.NpmTask
 import com.github.gradle.node.npm.task.NpxTask
 
 plugins {
@@ -57,4 +58,54 @@ subprojects {
 tasks.check {
     dependsOn(markdownLint)
     dependsOn(subprojects.map { it.tasks.named("check") })
+}
+
+val frontendInstall = tasks.register<NpmTask>("frontendInstall") {
+    workingDir.set(file("frontend"))
+    args.set(listOf("ci", "--no-audit", "--no-fund"))
+    inputs.files("frontend/package.json", "frontend/package-lock.json")
+    outputs.file("frontend/node_modules/.package-lock.json")
+}
+
+val frontendGenerate = tasks.register<NpmTask>("frontendGenerate") {
+    dependsOn(frontendInstall, ":backend:generateOpenApiDocs")
+    workingDir.set(file("frontend"))
+    args.set(listOf("run", "generate"))
+    inputs.file("backend/build/openapi.json")
+    inputs.file("frontend/package-lock.json")
+    outputs.file("frontend/src/api/generated/schema.d.ts")
+}
+
+tasks.register<NpmTask>("frontendDev") {
+    description = "Starts Vite with hot reload."
+    dependsOn(frontendGenerate)
+    workingDir.set(file("frontend"))
+    args.set(listOf("run", "dev"))
+}
+
+val frontendBuild = tasks.register<NpmTask>("frontendBuild") {
+    dependsOn(frontendGenerate)
+    workingDir.set(file("frontend"))
+    args.set(listOf("run", "build"))
+    inputs.files(fileTree("frontend") {
+        exclude("node_modules/**", "dist/**", "coverage/**")
+    })
+    outputs.dir("frontend/dist")
+}
+
+val frontendTest = tasks.register<NpmTask>("frontendTest") {
+    dependsOn(frontendGenerate)
+    workingDir.set(file("frontend"))
+    args.set(listOf("test"))
+}
+
+tasks.register<NpmTask>("frontendE2eTest") {
+    description = "Runs Playwright tests against the running application."
+    dependsOn(frontendInstall)
+    workingDir.set(file("frontend"))
+    args.set(listOf("run", "test:e2e"))
+}
+
+tasks.check {
+    dependsOn(frontendTest, frontendBuild)
 }

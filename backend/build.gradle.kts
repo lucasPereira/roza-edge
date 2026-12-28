@@ -16,7 +16,9 @@ tasks.withType<JavaCompile>().configureEach {
 }
 
 tasks.bootRun {
+    dependsOn(":frontendBuild")
     workingDir = rootProject.projectDir
+    systemProperty("spring.web.resources.static-locations", "file:./frontend/dist/")
 }
 
 tasks.register<Test>("generateOpenApiDocs") {
@@ -32,4 +34,8 @@ tasks.register<Test>("generateOpenApiDocs") {
 
 tasks.bootJar {
     archiveFileName.set("roza-edge.jar")
+    dependsOn(":frontendBuild")
+    from(rootProject.file("frontend/dist")) {
+        into("BOOT-INF/classes/static")
+    }
 }
