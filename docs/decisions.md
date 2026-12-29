@@ -285,10 +285,29 @@ stages.
 
 ## 0018 - Preserve the original project throughout the refactoring process - 23/12/2026
 
+- **Extended by:** [0019][24]
+
 Each refactoring has its own application workspace containing a copy of the
 original project. The backend always uses the engine’s copy mode to write the
 refactored project to a separate directory. Keeping the input unchanged lets
 users inspect it, compare it with the result and repeat the refactoring.
+
+## 0019 - Apply refactorings without clearing existing projects - 28/12/2026
+
+- **Extends:** [0018][25]
+
+The application offers two ways to save the result. **Save a copy** writes the
+complete refactored project to a new directory. **Apply changes** updates an
+existing project without clearing the destination directory.
+
+**Apply changes** creates files introduced by the refactoring and updates only
+the files it modified. It deletes a file only if the original loaded project
+contained it and the refactoring explicitly removed it. All other files stay
+intact, including Git metadata, build outputs and local environment files.
+
+Before applying any changes, the application compares the SHA-256 hashes of
+files it will update or delete with those recorded during Loading to detect
+conflicting local edits.
 
 [1]: #0005---define-the-repository-structure---19112026
 [2]: ../spikes/
@@ -313,3 +332,5 @@ users inspect it, compare it with the result and repeat the refactoring.
 [21]: #0010---define-java-type-conventions-for-the-public-api---23122026
 [22]: #0015---provide-a-watcher-for-each-pipeline-stage-implementation---23122026
 [23]: #0014---share-infrastructure-across-experiments---23122026
+[24]: #0019---apply-refactorings-without-clearing-existing-projects---28122026
+[25]: #0018---preserve-the-original-project-throughout-the-refactoring-process---23122026
