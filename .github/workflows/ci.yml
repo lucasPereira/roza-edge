@@ -1,0 +1,51 @@
+name: Continuous integration
+
+on:
+  push:
+    branches: ["**"]
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-test:
+    name: Build and test Róża Edge
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Check out Róża Edge
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Check out the University System subject
+        run: |
+          git -c url.https://github.com/.insteadOf=git@github.com: \
+            submodule update --init -- subjects/university-system
+
+      - name: Set up Java 25
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "25"
+
+      - name: Build and run checks
+        run: ./gradlew build
+
+      - name: Test the packaged application in Chrome
+        env:
+          PLAYWRIGHT_CHANNEL: chrome
+        run: ./gradlew frontendE2eTest
+
+      - name: Save failure diagnostics
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: failure-diagnostics
+          retention-days: 7
+          if-no-files-found: ignore
+          path: |
+            engine/build/reports/tests/
+            backend/build/reports/tests/
+            spikes/build/reports/tests/
+            backend/build/backend.log
+            build/playwright-report/

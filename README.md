@@ -209,6 +209,17 @@ With npm, run the component tests and build the UI if the tests pass.
 npm test && npm run build
 ```
 
+## Continuous integration
+
+On every push to any branch, [GitHub Actions][5] checks out the University
+System submodule and runs `./gradlew build`. Playwright then starts the packaged
+application, runs the E2E tests in Chrome and stops the application.
+
+After a failure, GitHub Actions keeps any available diagnostics for seven days
+in the `failure-diagnostics` artifact. These can include Gradle test reports,
+the backend log and the Playwright report with screenshots and traces of failed
+tests.
+
 ## Java formatting
 
 Check Java formatting across all modules with Spotless. Each module runs
@@ -254,3 +265,4 @@ Set these variables before starting the application to override the defaults.
 [2]: http://127.0.0.1:8080/
 [3]: #run-the-application-locally
 [4]: http://127.0.0.1:8080/v3/api-docs
+[5]: .github/workflows/ci.yml
