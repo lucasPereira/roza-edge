@@ -67,19 +67,22 @@ class RefactoringApiTest {
         String url = API + "/{id}/loading";
         String name = "src/Róża Test.java";
         String source = "class Test { /* Róża */ }\n";
-        String paths = mapper.writeValueAsString(new String[] {name, "data"});
+        String paths = mapper.writeValueAsString(new String[] {name, "data", ".env", ".gitignore"});
         mvc.perform(get(url, id)).andExpect(jsonPath("$.status").value("PENDING"));
         mvc.perform(multipart(url + "/upload", id)
                         .part(new MockPart("directoryName", "Róża".getBytes(UTF_8)))
                         .part(new MockPart("paths", paths.getBytes(UTF_8)))
                         .file("files", source.getBytes(UTF_8))
-                        .file("files", new byte[] {0, 42}))
+                        .file("files", new byte[] {0, 42})
+                        .file("files", "ignored".getBytes(UTF_8))
+                        .file("files", ".env\n".getBytes(UTF_8)))
                 .andExpect(status().isAccepted());
 
         LoadingStatus loaded = awaitLoading(id);
         assertEquals(LoadingStatus.State.COMPLETED, loaded.status(), loaded.details());
         assertEquals("Róża", loaded.result().source().directoryName());
-        assertEquals(2, loaded.result().files().size());
+        assertEquals(3, loaded.result().files().size());
+        mvc.perform(get(API + "/{id}/files", id).param("path", ".env")).andExpect(status().isNotFound());
         mvc.perform(get(API + "/{id}/files", id).param("path", name))
                 .andExpect(status().isOk())
                 .andExpect(content().bytes(source.getBytes(UTF_8)));
@@ -92,6 +95,17 @@ class RefactoringApiTest {
                         .contentType(APPLICATION_JSON)
                         .content("{\"repository\":\"https://127.0.0.1/test.git\"}"))
                 .andExpect(status().isConflict());
+    }
+
+    @Test
+    void rejectsGitMetadataSelectedAsTheUploadRoot() throws Exception {
+        UUID id = create();
+        mvc.perform(multipart(API + "/{id}/loading/upload", id)
+                        .part(new MockPart("directoryName", ".git".getBytes(UTF_8)))
+                        .part(new MockPart("paths", "[\"HEAD\"]".getBytes(UTF_8)))
+                        .file("files", "ref: refs/heads/main".getBytes(UTF_8)))
+                .andExpect(status().isBadRequest());
+        assertEquals(LoadingStatus.State.PENDING, awaitLoading(id).status());
     }
 
     @Test

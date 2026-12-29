@@ -4,8 +4,10 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import br.dev.lucas.roza.FileSystemProjectLoader;
 import br.dev.lucas.roza.GitProjectLoader;
 import br.dev.lucas.roza.GitProjectLoaderWatcher;
+import br.dev.lucas.roza.LoadedProject;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.net.URI;
@@ -13,6 +15,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -84,8 +87,27 @@ class GitCheckoutTest {
                 default -> throw new AssertionError(remote);
             }
         });
-        checkout.checkout(REPOSITORY, "topic");
+        LoadedProject loaded = checkout.checkout(REPOSITORY, "topic");
 
+        assertEquals(
+                Set.of(
+                        Path.of(".gitignore"),
+                        Path.of("tracked.jar"),
+                        Path.of(".gitmodules"),
+                        Path.of("child module/.gitignore"),
+                        Path.of("child module/tracked.jar"),
+                        Path.of("child module/.gitmodules"),
+                        Path.of("child module/nested/.gitignore"),
+                        Path.of("child module/nested/tracked.jar")),
+                loaded.files());
+        assertEquals(
+                Set.of(
+                        Path.of(".gitignore"),
+                        Path.of(".gitmodules"),
+                        Path.of("child module/.gitignore"),
+                        Path.of("child module/.gitmodules"),
+                        Path.of("child module/nested/.gitignore")),
+                new FileSystemProjectLoader(root).load().files());
         assertEquals(List.of(REPOSITORY, REPOSITORY.resolve("child.git"), REPOSITORY.resolve("nested.git")), remotes);
         assertEquals(
                 List.of(
@@ -145,6 +167,8 @@ class GitCheckoutTest {
     private static void createRepository(Path directory, URI remote) {
         try {
             Files.createDirectories(directory);
+            Files.writeString(directory.resolve(".gitignore"), "*.jar\n");
+            Files.writeString(directory.resolve("tracked.jar"), "fixture");
         } catch (IOException exception) {
             throw new UncheckedIOException(exception);
         }
@@ -153,7 +177,8 @@ class GitCheckoutTest {
         git.local("config", "user.name", "Test");
         git.local("config", "user.email", "test@example.org");
         git.local("remote", "add", "origin", remote.toString());
-        git.local("commit", "--allow-empty", "-m", "Initial");
+        git.local("add", "--force", ".gitignore", "tracked.jar");
+        git.local("commit", "-m", "Initial");
     }
 
     private static void addModule(Git git, String path, String url) {

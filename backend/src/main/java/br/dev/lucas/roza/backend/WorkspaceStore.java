@@ -6,6 +6,7 @@ import static java.nio.file.StandardCopyOption.REPLACE_EXISTING;
 import static org.springframework.http.HttpStatus.CONFLICT;
 import static org.springframework.http.HttpStatus.NOT_FOUND;
 
+import br.dev.lucas.roza.LoadedProject;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.file.Files;
@@ -34,6 +35,11 @@ final class WorkspaceStore {
     WorkspaceStore(@Value("${roza.workspaces}") Path root, ObjectMapper mapper) throws IOException {
         this.root = Files.createDirectories(root.toAbsolutePath().normalize());
         this.mapper = mapper;
+        // No loading jobs survive a backend restart. Recover saved projects before
+        // removing any abandoned uploads or checkouts.
+        for (Refactoring refactoring : list()) {
+            discardInput(refactoring.id());
+        }
     }
 
     synchronized List<Refactoring> list() throws IOException {
@@ -101,6 +107,10 @@ final class WorkspaceStore {
         return workspace(id).resolve(".loading");
     }
 
+    private Path source(UUID id) {
+        return workspace(id).resolve(".source");
+    }
+
     Path resetInput(UUID id, boolean restarting) throws IOException {
         Path stages = workspace(id).resolve("stages");
         if (!Files.isDirectory(stages, NOFOLLOW_LINKS)) {
@@ -108,11 +118,25 @@ final class WorkspaceStore {
         }
         Path project = restarting ? incoming(id) : project(id);
         FileSystemUtils.deleteRecursively(project);
-        return Files.createDirectory(project);
+        Files.createDirectory(project);
+        FileSystemUtils.deleteRecursively(source(id));
+        return Files.createDirectory(source(id));
+    }
+
+    LoadedProject retainIndexedFiles(UUID id, LoadedProject loaded, boolean restarting) throws IOException {
+        Path destination = restarting ? incoming(id) : project(id);
+        for (Path relative : loaded.files()) {
+            Path target = destination.resolve(relative);
+            Files.createDirectories(target.getParent());
+            Files.move(loaded.root().resolve(relative), target);
+        }
+        FileSystemUtils.deleteRecursively(source(id));
+        return new LoadedProject(destination, loaded.files());
     }
 
     void discardInput(UUID id) {
         try {
+            FileSystemUtils.deleteRecursively(source(id));
             FileSystemUtils.deleteRecursively(incoming(id));
         } catch (IOException exception) {
             LOG.warn("Could not remove the temporary project for {}", id, exception);

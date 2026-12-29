@@ -1,3 +1,7 @@
 plugins {
     `java-library`
 }
+
+dependencies {
+    implementation("org.eclipse.jgit:org.eclipse.jgit:7.8.0.202609011348-r")
+}

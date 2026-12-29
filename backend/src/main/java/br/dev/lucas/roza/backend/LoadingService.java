@@ -64,7 +64,7 @@ final class LoadingService {
             ProjectFiles.upload(root, paths, files, progress);
             executor.execute(() -> run(id, progress, () -> {
                 LoadedProject loaded = new FileSystemProjectLoader(root, progress).load();
-                return ProjectFiles.index(loaded, ProjectSource.upload(directoryName), progress);
+                return index(id, progress, loaded, ProjectSource.upload(directoryName));
             }));
         } catch (IOException | RuntimeException exception) {
             fail(id, progress, "Could not save the upload.", exception.getMessage());
@@ -79,12 +79,18 @@ final class LoadingService {
                 Path root = store.resetInput(id, progress.restarting());
                 LoadedProject loaded = new GitProjectLoader(repository, root, revision, progress).load();
                 ProjectSource source = ProjectSource.git(repository, revision, progress.resolvedCommit());
-                return ProjectFiles.index(loaded, source, progress);
+                return index(id, progress, loaded, source);
             }));
         } catch (RuntimeException exception) {
             fail(id, progress, "Could not start loading.", exception.getMessage());
             throw exception;
         }
+    }
+
+    private LoadingResult index(UUID id, LoadingProgress progress, LoadedProject loaded, ProjectSource source)
+            throws IOException {
+        LoadedProject retained = store.retainIndexedFiles(id, loaded, progress.restarting());
+        return ProjectFiles.index(retained, source, progress);
     }
 
     private synchronized LoadingProgress begin(UUID id, Instant restartOf, String operation) throws IOException {
@@ -130,9 +136,7 @@ final class LoadingService {
     }
 
     private void fail(UUID id, LoadingProgress progress, String reason, String details) {
-        if (progress.restarting()) {
-            store.discardInput(id);
-        }
+        store.discardInput(id);
         progress.fail(reason, details);
     }
 

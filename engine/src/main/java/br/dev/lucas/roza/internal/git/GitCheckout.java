@@ -1,6 +1,8 @@
 package br.dev.lucas.roza.internal.git;
 
 import br.dev.lucas.roza.GitProjectLoaderWatcher;
+import br.dev.lucas.roza.LoadedProject;
+import br.dev.lucas.roza.internal.loading.ProjectIndexer;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.net.URI;
@@ -29,7 +31,7 @@ public final class GitCheckout {
         void run(Git git, GitRemote remote, String... arguments);
     }
 
-    public void checkout(URI repository, String revision) {
+    public LoadedProject checkout(URI repository, String revision) {
         if (revision.isBlank() || revision.startsWith("-") || revision.chars().anyMatch(Character::isISOControl)) {
             throw new IllegalArgumentException("Invalid Git revision.");
         }
@@ -59,6 +61,7 @@ public final class GitCheckout {
         watcher.onSubmoduleInitializationStarted();
         int total = initializeSubmodules(git);
         watcher.onSubmoduleInitializationCompleted(total);
+        return ProjectIndexer.fromCheckout(root, watcher);
     }
 
     private void prepareDirectory() {

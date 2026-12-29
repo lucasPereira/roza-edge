@@ -112,6 +112,9 @@ final class RefactoringController {
         if (directoryName.isBlank()) {
             throw new ResponseStatusException(BAD_REQUEST, "A directory name is required.");
         }
+        if (directoryName.equals(".git")) {
+            throw new ResponseStatusException(BAD_REQUEST, "Select the project folder instead of its .git directory.");
+        }
         String[] relativePaths;
         try {
             relativePaths = mapper.readValue(paths, String[].class);

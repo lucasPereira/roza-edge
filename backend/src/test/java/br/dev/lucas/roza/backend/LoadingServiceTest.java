@@ -17,7 +17,9 @@ import java.time.Instant;
 import java.util.ArrayDeque;
 import java.util.List;
 import java.util.Queue;
+import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -74,12 +76,54 @@ class LoadingServiceTest {
                 "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad",
                 status.result().files().getLast().hash());
         LoadedProject project = status.result().restore(reopened.project(id));
-        assertEquals(4, project.files().size());
+        assertEquals(Set.of(Path.of(paths.getFirst()), Path.of("assets/data.bin"), Path.of("empty")), project.files());
+        assertFalse(Files.exists(project.root().resolve(".git")));
         assertEquals("abc", ProjectFiles.preview(project, paths.getFirst()));
         assertEquals("", ProjectFiles.preview(project, "empty"));
         assertThrows(ResponseStatusException.class, () -> ProjectFiles.preview(project, "assets/data.bin"));
         assertThrows(ResponseStatusException.class, () -> service.upload(id, null, "Replace", List.of(), List.of()));
         assertTrue(jobs.isEmpty());
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = {false, true})
+    void keepsOnlyIndexedFilesFromUnfilteredUploads(boolean restart) throws IOException {
+        Instant restartOf = null;
+        if (restart) {
+            service.upload(id, null, "Old", List.of("previous"), List.of(file("old")));
+            jobs.remove().run();
+            restartOf = store.result(id).completedAt();
+        }
+
+        service.upload(
+                id,
+                restartOf,
+                "Project",
+                List.of(
+                        "build/output",
+                        "module/.git",
+                        "module/drop.tmp",
+                        "module/keep.tmp",
+                        "module/.gitignore",
+                        ".gitignore"),
+                List.of(
+                        file("generated"),
+                        file("gitdir: ../.git/modules/module"),
+                        file("discard"),
+                        file("kept"),
+                        file("!keep.tmp\n"),
+                        file("build/\n*.tmp\n")));
+        jobs.remove().run();
+
+        assertEquals(COMPLETED, service.status(id).status());
+        LoadingResult result = store.result(id);
+        LoadedProject project = result.restore(store.project(id));
+        assertEquals(
+                Set.of(Path.of(".gitignore"), Path.of("module/.gitignore"), Path.of("module/keep.tmp")),
+                project.files());
+        assertEquals("kept", store.preview(id, "module/keep.tmp", result.completedAt()));
+        assertThrows(ResponseStatusException.class, () -> store.preview(id, "module/drop.tmp", result.completedAt()));
+        assertDiscarded("build/output", "module/.git", "module/drop.tmp");
     }
 
     @Test
@@ -131,6 +175,28 @@ class LoadingServiceTest {
         assertTrue(jobs.isEmpty());
     }
 
+    @ParameterizedTest
+    @ValueSource(booleans = {false, true})
+    void discardsInterruptedUploadsWhenReopeningWorkspaces(boolean restart) throws IOException {
+        Instant previous = null;
+        if (restart) {
+            service.upload(id, null, "Old", List.of("source"), List.of(file("original")));
+            jobs.remove().run();
+            previous = store.result(id).completedAt();
+        }
+        service.upload(id, previous, "New", List.of(".env", ".gitignore"), List.of(file("private"), file(".env\n")));
+
+        // Simulate a process exit after the request completed but before indexing.
+        WorkspaceStore reopened = new WorkspaceStore(root, JsonMapper.shared());
+        LoadingStatus status = new LoadingService(reopened, jobs::add).status(id);
+
+        assertDiscarded(".env");
+        assertEquals(restart ? COMPLETED : FAILED, status.status());
+        if (restart) {
+            assertEquals("original", reopened.preview(id, "source", previous));
+        }
+    }
+
     @Test
     void discardsAPartialReplacementUploadAndKeepsTheSavedResult() throws IOException {
         service.upload(id, null, "Old", List.of("source"), List.of(file("saved")));
@@ -144,14 +210,15 @@ class LoadingServiceTest {
                         id,
                         saved.completedAt(),
                         "New",
-                        List.of("source", "../refactoring.json"),
-                        List.of(file("new"), file("bad"))));
+                        List.of("source", "module/.git", "../refactoring.json"),
+                        List.of(file("new"), file("gitdir: ../.git/modules/module"), file("bad"))));
         LoadingStatus failed = service.status(id);
         assertEquals(FAILED, failed.status());
         assertNotNull(failed.error());
         assertNotNull(failed.details());
         assertEquals(saved, failed.result());
         assertEquals(original, store.get(id));
+        assertDiscarded("module/.git");
         assertFalse(Files.exists(root.resolve(id.toString()).resolve(".loading")));
         WorkspaceStore reopened = new WorkspaceStore(root, JsonMapper.shared());
         assertEquals(LoadingStatus.completed(saved), new LoadingService(reopened, jobs::add).status(id));
@@ -290,6 +357,16 @@ class LoadingServiceTest {
         assertNull(store.get(id).lastCompletedStage());
         restarted.upload(id, null, "Empty", List.of(), List.of());
         assertEquals(COMPLETED, restarted.status(id).status());
+    }
+
+    private void assertDiscarded(String... excluded) throws IOException {
+        try (Stream<Path> paths = Files.walk(root)) {
+            for (Path path : paths.toList()) {
+                for (String name : excluded) {
+                    assertFalse(path.endsWith(name), path::toString);
+                }
+            }
+        }
     }
 
     private static MockMultipartFile file(String text) {

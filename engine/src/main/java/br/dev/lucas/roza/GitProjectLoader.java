@@ -32,7 +32,6 @@ public final class GitProjectLoader implements ProjectLoader {
 
     @Override
     public LoadedProject load() {
-        new GitCheckout(checkoutDirectory, watcher).checkout(repository, revision);
-        return new FileSystemProjectLoader(checkoutDirectory, watcher).load();
+        return new GitCheckout(checkoutDirectory, watcher).checkout(repository, revision);
     }
 }
