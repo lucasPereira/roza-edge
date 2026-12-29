@@ -101,6 +101,42 @@ class FileSystemProjectLoaderTest {
     }
 
     @Test
+    void usesExcludedIgnoreFilesAndMatchesPatternsCaseSensitively() throws IOException {
+        createFiles("module/expected.log", "module/actual.log", "module/case.LOG");
+        Files.writeString(root.resolve(".gitignore"), "\uFEFF*.log\r\nmodule/.gitignore\r\n");
+        Files.writeString(root.resolve("module/.gitignore"), "!expected.log\n");
+
+        LoadedProject project = new FileSystemProjectLoader(root).load();
+
+        assertEquals(
+                Set.of(Path.of(".gitignore"), Path.of("module/expected.log"), Path.of("module/case.LOG")),
+                project.files());
+    }
+
+    @Test
+    void matchesIgnorePatternsSeparatedByCarriageReturns() throws IOException {
+        createFiles(".env", "server.key", "public");
+        Files.writeString(root.resolve(".gitignore"), ".env\r*.key\r");
+
+        LoadedProject project = new FileSystemProjectLoader(root).load();
+
+        assertEquals(Set.of(Path.of(".gitignore"), Path.of("public")), project.files());
+    }
+
+    @Test
+    void restoresADirectoryWithoutLosingInheritedRulesForItsChildren() throws IOException {
+        createFiles("module/out/keep", "module/out/skip.tmp", "other/out/skip");
+        Files.writeString(root.resolve(".gitignore"), "out/\n*.tmp\n");
+        Files.writeString(root.resolve("module/.gitignore"), "!out/\n");
+
+        LoadedProject project = new FileSystemProjectLoader(root).load();
+
+        assertEquals(
+                Set.of(Path.of(".gitignore"), Path.of("module/.gitignore"), Path.of("module/out/keep")),
+                project.files());
+    }
+
+    @Test
     void appliesPatternsWithoutUsingTheGitIndexOrOtherExclusionSources() throws IOException {
         createFiles(
                 ".git/index",

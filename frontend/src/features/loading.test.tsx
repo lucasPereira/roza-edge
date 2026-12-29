@@ -133,6 +133,33 @@ test("refreshes the loaded project when another tab replaces a file at the same 
   expect(screen.getByText("Select a file to view its contents.")).toBeDefined()
 })
 
+test("unreadable nested ignore files stop the upload and allow retry or a different source", async () => {
+  vi.mocked(getLoading).mockResolvedValue({
+    status: "PENDING", operation: null, completed: null, total: null, error: null, details: null, result: null,
+  })
+  const getFile = vi.fn().mockRejectedValue(new DOMException("Access denied", "NotAllowedError"))
+  const request = vi.fn()
+  vi.stubGlobal("XMLHttpRequest", request)
+  vi.stubGlobal("showDirectoryPicker", async () => ({
+    name: "Project",
+    values: () => [{
+      kind: "directory", name: "backend",
+      values: () => [{ kind: "file", name: ".gitignore", getFile }],
+    }],
+  }))
+  const user = renderPage(<Loading id="workspace" />)
+  await user.click(await screen.findByRole("button", { name: "Choose folder" }))
+  await user.click(screen.getByRole("button", { name: "Load project" }))
+  expect((await screen.findByRole("alert")).textContent).toBe(
+    "Unable to read backend/.gitignore. Check the file permissions and try again.",
+  )
+  await user.click(screen.getByRole("button", { name: "Retry" }))
+  await user.click(await screen.findByRole("button", { name: "Change source" }))
+  expect(getFile).toHaveBeenCalledTimes(2)
+  expect(request).not.toHaveBeenCalled()
+  expect(screen.getByRole("button", { name: "Change folder" })).toBeDefined()
+})
+
 test("a folder read error replaces the previous Git failure when changing source", async () => {
   vi.mocked(getLoading).mockResolvedValue({
     status: "FAILED", operation: null, completed: null, total: null,

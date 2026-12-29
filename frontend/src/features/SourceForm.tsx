@@ -88,7 +88,8 @@ export function SourceForm({ initial, submit, cancel }: SourceFormProps) {
                 <p className="text-sm text-muted-foreground">Direct folder access requires a compatible browser, such as Chrome or Edge, on localhost or HTTPS.</p>
               )}
               <p className="mt-2 text-xs leading-5 text-muted-foreground">
-                Loading uploads a copy of all accessible files, including hidden files. Check for secrets before continuing.
+                Loading skips Git metadata and files excluded by <code>.gitignore</code> rules.
+                All consulted <code>.gitignore</code> files are uploaded. Check for secrets before continuing.
               </p>
             </div>
             {pickerError && <Problem error={pickerError} />}

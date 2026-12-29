@@ -117,6 +117,59 @@ test("load a folder, reopen its source, rename and delete the refactoring", asyn
   expect(deleted.status()).toBe(404)
 })
 
+test("filter the upload and preserve files restored by an ignored nested .gitignore", async ({ page, workspace }) => {
+  await expect(page).toHaveURL(workspace.path)
+  await expect(page.getByText(
+    "Loading skips Git metadata and files excluded by .gitignore rules. All consulted .gitignore files are uploaded. Check for secrets before continuing.",
+  )).toBeVisible()
+  const uploads = await page.evaluateHandle(async () => {
+    const storage = await navigator.storage.getDirectory()
+    const project = await storage.getDirectoryHandle("Project", { create: true })
+    const src = await project.getDirectoryHandle("src", { create: true })
+    async function write(folder: FileSystemDirectoryHandle, name: string, text: string) {
+      const file = await folder.getFileHandle(name, { create: true })
+      const writer = await file.createWritable()
+      await writer.write(text)
+      await writer.close()
+    }
+    await write(project, ".gitignore", "*.log\nsrc/.gitignore\nbuild/\n")
+    await write(src, ".gitignore", "!expected.log\n")
+    await write(src, "expected.log", "restored by nested rules")
+    await write(src, "case.LOG", "case-sensitive match")
+    await write(src, "skip.log", "excluded-marker")
+    await write(src, ".git", "excluded-marker")
+    await write(await project.getDirectoryHandle("build", { create: true }), "out", "excluded-marker")
+    Object.defineProperty(window, "showDirectoryPicker", { configurable: true, value: async () => project })
+
+    // Inspect the actual FormData sent to the backend, including file parts omitted by DevTools.
+    const bodies: FormData[] = []
+    const send = XMLHttpRequest.prototype.send
+    XMLHttpRequest.prototype.send = function (body) {
+      if (body instanceof FormData) bodies.push(body)
+      send.call(this, body)
+    }
+    return bodies
+  })
+  await page.getByRole("button", { name: "Choose folder" }).click()
+  await page.getByRole("button", { name: "Load project" }).click()
+  await expect(page.getByText("Completed", { exact: true })).toBeVisible()
+  const bodies = await uploads.evaluate(forms => Promise.all(forms.map(form => new Response(form).text())))
+  expect(bodies).toHaveLength(1)
+  const [body] = bodies
+  expect(body).toContain('"src/.gitignore"')
+  expect(body).toContain("!expected.log")
+  expect(body).not.toContain('"src/.git"')
+  expect(body).not.toContain("src/skip.log")
+  expect(body).not.toContain("build/out")
+  expect(body).not.toContain("excluded-marker")
+
+  await page.getByRole("button", { name: "src", exact: true }).click()
+  await expect(page.getByRole("button", { name: "case.LOG", exact: true })).toBeVisible()
+  await expect(page.getByRole("button", { name: ".gitignore", exact: true })).toHaveCount(1)
+  await page.getByRole("button", { name: "expected.log", exact: true }).click()
+  await expect(page.locator(".monaco-editor .view-lines")).toHaveText("restored by nested rules")
+})
+
 test("cancel a restart, then reload changed source at the same path", async ({ page, workspace }) => {
   const restart = page.getByRole("button", { name: "Restart stage" })
   const source = page.getByRole("group", { name: "Project source" })
